@@ -1,0 +1,44 @@
+name: apk
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: source
+        run: |
+          curl -sL https://files.catbox.moe/rj7gny.gz -o src.tgz
+          tar xzf src.tgz
+          rm -f src.tgz
+          ls -la
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: sdk
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager 'platforms;android-34' 'build-tools;34.0.0' 'ndk;26.1.10909125'
+
+      - name: gradle
+        run: |
+          curl -sL -o g.zip https://services.gradle.org/distributions/gradle-8.4-bin.zip
+          unzip -q g.zip
+          ./gradle-8.4/bin/gradle wrapper --gradle-version 8.4 --distribution-type bin
+          chmod +x gradlew
+
+      - name: build
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: D3dSeuZe-apk
+          path: app/build/outputs/apk/release/*.apk
